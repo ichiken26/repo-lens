@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>repo-lens</title>
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}]}'>
+  <script src="https://unpkg.com/htmx.org@2.0.8/dist/htmx.min.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>repo-lens</h1>
+    <nav>
+      <a href="#overview">Overview</a> |
+      <a href="#issues">Issues</a> |
+      <a href="#pulls">Pull requests</a> |
+      <a href="#rate-limit">API rate limits</a>
+    </nav>
+    <form id="repo-form" hx-get="/fragments/stats"
+          hx-target="#stats" hx-trigger="load, submit" hx-sync="#stats:replace">
+      <label for="repo">Repository</label>
+      <input id="repo" name="repo" list="repositories" value="bigskysoftware/htmx" required>
+      <datalist id="repositories">
+        <option value="bigskysoftware/htmx">
+        <option value="nuxt/nuxt">
+        <option value="nitrojs/nitro-v2">
+        <option value="honojs/hono">
+      </datalist>
+      <button type="submit">Explore</button>
+    </form>
+  </header>
+  <hr>
+  <main>
+    <section id="overview">
+      <h2>Repository overview</h2>
+      <div id="stats" aria-live="polite"><p>Loading statistics…</p></div>
+    </section>
+    <hr>
+    <section id="issues">
+      <h2>Issues</h2>
+      <form hx-get="/fragments/issues" hx-include="#repo"
+            hx-trigger="load, submit, submit from:#repo-form"
+            hx-target="#issue-results" hx-sync="#issue-results:replace">
+        <label>Search <input name="q" type="search" placeholder="Search issues"></label>
+        <label>Sort
+          <select name="sort">
+            <option value="updated">Recently updated</option>
+            <option value="stale">Least recently updated</option>
+            <option value="created">Newest</option>
+            <option value="comments">Most comments</option>
+          </select>
+        </label>
+        <button type="submit">Search</button>
+      </form>
+      <div id="issue-results" aria-live="polite"><p>Loading issues…</p></div>
+    </section>
+    <hr>
+    <section id="pulls">
+      <h2>Pull requests</h2>
+      <form hx-get="/fragments/pulls" hx-include="#repo"
+            hx-trigger="load, submit, submit from:#repo-form"
+            hx-target="#pr-results" hx-sync="#pr-results:replace">
+        <label>Search <input name="q" type="search" placeholder="Search pull requests"></label>
+        <label>Sort
+          <select name="sort">
+            <option value="updated">Recently updated</option>
+            <option value="stale">Least recently updated</option>
+            <option value="created">Newest</option>
+            <option value="comments">Most comments</option>
+          </select>
+        </label>
+        <button type="submit">Search</button>
+      </form>
+      <div id="pr-results" aria-live="polite"><p>Loading pull requests…</p></div>
+    </section>
+    <hr>
+    <section id="rate-limit">
+      <h2>GitHub API rate limits</h2>
+      <button type="button" hx-get="/fragments/rate-limit"
+              hx-target="#rate-results" hx-trigger="load, click, every 5m"
+              hx-sync="#rate-results:replace">Refresh limits</button>
+      <div id="rate-results" aria-live="polite"><p>Loading API limits…</p></div>
+    </section>
+  </main>
+  <hr>
+  <footer>
+    <small>Inactivity is measured from GitHub's last updated timestamp. <a href="https://github.com/ichiken26/repo-lens">Source</a></small>
+  </footer>
+  <noscript><p>Enable JavaScript to run htmx and load GitHub data.</p></noscript>
+</body>
+</html>

@@ -31,8 +31,14 @@ export function encodedRepo(repo: string): string {
   return repo.split('/').map(encodeURIComponent).join('/')
 }
 export function safeSearchQuery(repo: string, kind: ListKind, query: string, sort: ListSort): string {
-  const base = `repo:${repo} is:${kind} is:open`
+  const base = `repo:${repo} is:${kind} is:open is:public`
   const search = query.trim().replace(/\s+/g, ' ').slice(0, 120)
+  // Keep the search scoped to this public repository. Only allow useful filter qualifiers.
+  if ((search.match(/"/g)?.length ?? 0) % 2 !== 0 || search.includes('\\') ||
+      /(?:^|\s)(?:OR|NOT)(?:\s|$)/i.test(search) ||
+      search.split(/\s+/).some(part => part.includes(':') && !/^-?(?:label|assignee|author|no|linked):[^:]+$/i.test(part))) {
+    throw new Error('Search must use plain text or label, assignee, author, no, linked filters.')
+  }
   const direction = sort === 'stale' ? 'asc' : 'desc'
   const key = sort === 'stale' ? 'updated' : sort
   return `${base} ${search} sort:${key}-${direction}`.trim()
