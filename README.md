@@ -24,6 +24,30 @@ npm run dev
 
 Open the local Wrangler URL. To increase GitHub API limits, create `.dev.vars` (ignored by Git) containing `GITHUB_TOKEN=...`. To deploy, set the secret with `npx wrangler secret put GITHUB_TOKEN`, then run `npm run deploy`. You can deploy without a token but will hit much lower limits.
 
+## URL structure (single Worker)
+
+All routes are handled by the same Hono Cloudflare Worker. No Pages project or extra API Worker is required.
+
+| URL | Content |
+| --- | --- |
+| `/` | Server-rendered HTML overview |
+| `/issues` | Server-rendered HTML Issue explorer |
+| `/pulls` | Server-rendered HTML PR explorer |
+| `/fragments/issues` and `/fragments/pulls` | Server-rendered HTML fragments for htmx |
+| `/api/v1/health` | JSON health check |
+| `/api/v1/stats` | JSON repository statistics |
+| `/api/v1/issues` | JSON Issue search |
+| `/api/v1/pulls` | JSON PR search with size metrics |
+| `/api/v1/rate-limit` | JSON API rate limit status |
+
+To serve your own domain, add a Workers Custom Domain in Cloudflare or add a `routes` entry in `wrangler.jsonc` (replacing the example hostname with a domain in your Cloudflare zone):
+
+```json
+"routes": [{ "pattern": "lens.example.com", "custom_domain": true }]
+```
+
+No domain is configured by default so this repository can be deployed without knowledge of your hostname.
+
 ## Architecture
 
 - Cloudflare Workers + Hono JSX for server-side HTML rendering.

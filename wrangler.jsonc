@@ -1,0 +1,7 @@
+{
+  "name": "repo-lens",
+  "main": "src/index.tsx",
+  "compatibility_date": "2025-12-01",
+  "observability": { "enabled": true },
+  "vars": { "DEFAULT_REPO": "bigskysoftware/htmx" }
+}
