@@ -25,10 +25,16 @@ export function ItemList(props: { repo: string; kind: ListKind; result: SearchRe
     {result.incomplete_results && <p><strong>Warning:</strong> GitHub returned incomplete search results.</p>}
     {result.items.length === 0 && <p>No matching results.</p>}
     {result.items.map(item => <article><details name={kind}><summary><strong>#{item.number}</strong> {item.title}</summary>
-      <dl><dt>Author</dt><dd>{item.user?.login || 'unknown'}</dd><dt>Created</dt><dd><time datetime={item.created_at}>{item.created_at.slice(0,10)}</time></dd><dt>Last updated</dt><dd><time datetime={item.updated_at}>{item.updated_at.slice(0,10)}</time></dd><dt>Comments</dt><dd>{item.comments}</dd><dt>Assignees</dt><dd>{item.assignees?.map(a => a.login).join(', ') || 'None'}</dd></dl>
-      {kind === 'issue' ? <p>Days since last update: <Meter value={daysSince(item.updated_at)} max={90} low={14} high={30} optimum={0} title={`${daysSince(item.updated_at)} days`}/></p> : <p>Change size: {props.prDetails?.[item.number] ? <Meter value={(props.prDetails[item.number]?.additions || 0) + (props.prDetails[item.number]?.deletions || 0)} max={1000} low={100} high={400} optimum={0} title={`${(props.prDetails[item.number]?.additions || 0) + (props.prDetails[item.number]?.deletions || 0)} lines`}/> : <output>unknown (API unavailable)</output>}</p>}
+      <p>
+        <strong>Author:</strong> {item.user?.login || 'unknown'}<br/>
+        <strong>Created:</strong> <time datetime={item.created_at}>{item.created_at.slice(0,10)}</time><br/>
+        <strong>Last updated:</strong> <time datetime={item.updated_at}>{item.updated_at.slice(0,10)}</time><br/>
+        <strong>Comments:</strong> {item.comments}<br/>
+        <strong>Assignees:</strong> {item.assignees?.map(a => a.login).join(', ') || 'None'}
+      </p>
+      {kind === 'issue' ? <p><mark>Days since last update</mark>: <Meter value={daysSince(item.updated_at)} max={90} low={14} high={30} optimum={0} title={`${daysSince(item.updated_at)} days`}/></p> : <p>Change size: {props.prDetails?.[item.number] ? <Meter value={(props.prDetails[item.number]?.additions || 0) + (props.prDetails[item.number]?.deletions || 0)} max={1000} low={100} high={400} optimum={0} title={`${(props.prDetails[item.number]?.additions || 0) + (props.prDetails[item.number]?.deletions || 0)} lines`}/> : <output>unknown (API unavailable)</output>}</p>}
       {item.labels?.length > 0 && <p>Labels: {item.labels.map(l => l.name).join(', ')}</p>}
-      {item.body && <details><summary>Description (plain text)</summary><pre>{item.body.slice(0, 2500)}</pre></details>}
+      {item.body && <details><summary><ins>Description (plain text)</ins></summary><pre><code>{item.body.slice(0, 2500)}</code></pre></details>}
       <p><a href={item.html_url} target="_blank" rel="noopener noreferrer">Open on GitHub</a></p>
     </details><hr/></article>)}
     <nav aria-label="Pagination">{page > 1 && <button type="button" hx-get={`${fragment}?${qs(page-1)}`} hx-target={target} hx-sync={`${target}:replace`}>Previous</button>} <span>Page {page} / {Math.max(1, Math.ceil(Math.min(1000, result.total_count) / PER_PAGE))}</span> {page * PER_PAGE < Math.min(1000,result.total_count) && <button type="button" hx-get={`${fragment}?${qs(page+1)}`} hx-target={target} hx-sync={`${target}:replace`}>Next</button>}</nav>
