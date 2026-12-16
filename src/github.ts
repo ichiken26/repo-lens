@@ -27,14 +27,25 @@ export class GithubError extends Error {
   constructor(public status: number, message: string) { super(message) }
 }
 
-export async function github<T>(env: Env, path: string, cacheSeconds = 120): Promise<T> {
+export const PAT_SETTINGS_URL = 'https://github.com/settings/personal-access-tokens'
+
+export class GithubTokenError extends Error {
+  constructor() {
+    super(`PATトークンが無効です。こちら（${PAT_SETTINGS_URL}）から発行してください`)
+  }
+}
+
+export async function github<T>(env: Env, path: string): Promise<T> {
+  const token = env.GITHUB_TOKEN?.trim()
+  if (!token) throw new GithubTokenError()
   const headers = new Headers({ Accept: 'application/vnd.github+json', 'User-Agent': 'repo-lens', 'X-GitHub-Api-Version': '2022-11-28' })
-  if (env.GITHUB_TOKEN) headers.set('Authorization', `Bearer ${env.GITHUB_TOKEN}`)
+  headers.set('Authorization', `Bearer ${token}`)
   const response = await fetch(`https://api.github.com${path}`, {
     headers,
     // Never put authenticated responses into the shared edge cache.
-    cf: { cacheTtl: env.GITHUB_TOKEN ? 0 : cacheSeconds, cacheEverything: !env.GITHUB_TOKEN && cacheSeconds > 0 },
+    cf: { cacheTtl: 0, cacheEverything: false },
   } as RequestInit)
+  if (response.status === 401) throw new GithubTokenError()
   if (!response.ok) {
     let message = `GitHub request failed (${response.status})`
     try {
@@ -60,10 +71,10 @@ export async function countItems(env: Env, repo: string, extra: string): Promise
 }
 
 export function getPr(env: Env, repo: string, number: number): Promise<GhItem> {
-  return github<GhItem>(env, `/repos/${encodedRepo(repo)}/pulls/${number}`, 300)
+  return github<GhItem>(env, `/repos/${encodedRepo(repo)}/pulls/${number}`)
 }
 
 export function getRates(env: Env): Promise<RateStatus> {
   // Never use cached rate status: we want actual limits at request time.
-  return github<RateStatus>(env, '/rate_limit', 0)
+  return github<RateStatus>(env, '/rate_limit')
 }
