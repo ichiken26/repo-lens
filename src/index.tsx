@@ -1,6 +1,6 @@
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
 import { DEFAULT_REPO, parseRepo, parsePage, parseSort, type ListKind } from './logic'
-import { github, getPr, getRates, countItems, searchItems, GithubError, type Env, type GhItem } from './github'
+import { getPr, getRates, countItems, searchItems, GithubError, type Env, type GhItem } from './github'
 import { Page, RepoForm, RateMeters, Summary, ItemList, ListFilter } from './views'
 
 const app = new Hono<{ Bindings: Env }>()
@@ -49,7 +49,7 @@ app.get('/', async (c) => {
   return c.html(<Page><RepoForm repo={repo} path="/"/><Summary repo={repo} issues={issues} prs={prs} linked={linked}/><RateMeters status={rates}/></Page>)
 })
 
-async function renderList(c: Parameters<Parameters<typeof app.get>[1]>[0], kind: ListKind, fragment: boolean) {
+async function renderList(c: Context<{ Bindings: Env }>, kind: ListKind, fragment: boolean) {
   const { repo, page, q, sort } = params(c, c.env.DEFAULT_REPO || DEFAULT_REPO)
   const { result, details } = await listData(c.env, repo, kind, q, sort, page)
   const listing = <ItemList repo={repo} kind={kind} page={page} query={q} sort={sort} result={result} prDetails={details}/>
