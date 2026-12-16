@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import app from '../src/index'
 
+const env = { GITHUB_TOKEN: 'test-pat' }
+
 const item = {
   number: 123, title: '<script>alert(1)</script>', html_url: 'https://github.com/bigskysoftware/htmx/issues/123',
   body: 'Text', created_at: '2025-01-01T00:00:00Z', updated_at: '2025-02-01T00:00:00Z',
@@ -20,7 +22,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('fragment routes and JSON API', () => {
   it('returns only issue HTML, with meter and safe escaped text', async () => {
     mockGithub()
-    const res = await app.request('/fragments/issues')
+    const res = await app.request('/fragments/issues', undefined, env)
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toContain('text/html')
     const html = await res.text()
@@ -31,28 +33,72 @@ describe('fragment routes and JSON API', () => {
   })
   it('returns PR size metrics and pagination as fragments', async () => {
     mockGithub()
-    const res = await app.request('/fragments/pulls')
+    const res = await app.request('/fragments/pulls', undefined, env)
     const html = await res.text()
     expect(html).toContain('30 lines')
     expect(html).toContain('hx-target="#pr-results"')
   })
   it('returns overview and rate fragments', async () => {
     mockGithub()
-    expect(await (await app.request('/fragments/stats')).text()).toContain('Open issues')
-    expect(await (await app.request('/fragments/rate-limit')).text()).toContain('30 / 60 remaining')
+    expect(await (await app.request('/fragments/stats', undefined, env)).text()).toContain('Open issues')
+    expect(await (await app.request('/fragments/rate-limit', undefined, env)).text()).toContain('30 / 60 remaining')
   })
   it('keeps JSON routes separate', async () => {
     mockGithub()
-    const res = await app.request('/api/v1/pulls')
+    const res = await app.request('/api/v1/pulls', undefined, env)
     expect(res.headers.get('content-type')).toContain('application/json')
     expect((await res.json() as { items: { additions: number }[] }).items[0].additions).toBe(25)
-    expect((await (await app.request('/api/v1/health')).json() as { status: string }).status).toBe('ok')
+    expect((await (await app.request('/api/v1/health', undefined, env)).json() as { status: string }).status).toBe('ok')
   })
   it('returns fragment errors and JSON API errors', async () => {
-    const res = await app.request('/fragments/issues?repo=invalid')
+    const res = await app.request('/fragments/issues?repo=invalid', undefined, env)
     expect(res.status).toBe(400)
     expect(await res.text()).toContain('role="alert"')
-    expect((await app.request('/api/v1/issues?q=repo%3Aother%2Frepo')).status).toBe(400)
+    expect((await app.request('/api/v1/issues?q=repo%3Aother%2Frepo', undefined, env)).status).toBe(400)
+  })
+  it('shows an actionable error when PAT is missing without contacting GitHub', async () => {
+    mockGithub()
+    for (const path of ['/fragments/stats', '/fragments/issues', '/fragments/pulls', '/fragments/rate-limit']) {
+      const res = await app.request(path)
+      expect(res.status).toBe(503)
+      const html = await res.text()
+      expect(html).toContain('PATトークンが無効です')
+      expect(html).toContain('<a href="https://github.com/settings/personal-access-tokens">こちら</a>から発行してください')
+    }
+    const res = await app.request('/api/v1/issues', undefined, { GITHUB_TOKEN: '  ' })
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual({ error: expect.stringContaining('PATトークンが無効です') })
+    expect(fetch).not.toHaveBeenCalled()
+    expect((await app.request('/api/v1/health')).status).toBe(200)
+  })
+  it('requests PAT renewal on GitHub 401 without exposing credentials or upstream text', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ message: 'upstream-secret' }, { status: 401 })))
+    const res = await app.request('/fragments/issues', undefined, env)
+    expect(res.status).toBe(503)
+    const html = await res.text()
+    expect(html).toContain('role="alert"')
+    expect(html).toContain('PATトークンが無効です')
+    expect(html).toContain('<a href="https://github.com/settings/personal-access-tokens">こちら</a>から発行してください')
+    expect(html).not.toContain('upstream-secret')
+    expect(html).not.toContain(env.GITHUB_TOKEN)
+    const api = await app.request('/api/v1/rate-limit', undefined, env)
+    expect(api.status).toBe(503)
+    expect(await api.json()).toEqual({ error: expect.stringContaining('https://github.com/settings/personal-access-tokens') })
+  })
+  it('propagates rejected credentials during PR metrics requests', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      if (new URL(input).pathname.endsWith('/pulls/123')) return new Response(null, { status: 401 })
+      return Response.json({ total_count: 1, incomplete_results: false, items: [{ ...item, html_url: item.html_url.replace('/issues/', '/pull/') }] })
+    }))
+    const res = await app.request('/fragments/pulls', undefined, env)
+    expect(res.status).toBe(503)
+    expect(await res.text()).toContain('PATトークンが無効です')
+  })
+  it('does not misreport a rate limit as an expired PAT', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 429 })))
+    const res = await app.request('/api/v1/stats', undefined, env)
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual({ error: 'GitHub API unavailable or rate-limited. Try again later.' })
   })
   it('leaves static root to the asset router', async () => {
     expect((await app.request('/')).status).toBe(404)

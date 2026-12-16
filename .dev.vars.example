@@ -1,2 +1,2 @@
-# Optional. A GitHub token increases rate limits (never expose to the browser).
+# Required for GitHub API requests. Never expose the token to the browser.
 GITHUB_TOKEN=github_pat_replace_me

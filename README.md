@@ -11,7 +11,7 @@ An OSS contribution dashboard powered by **Hono**, **htmx**, and **native HTML**
 - Show PR change size (`additions + deletions`) using native `<meter>`.
 - Show GitHub REST, Search and GraphQL rate limit remaining using native `<meter>`.
 - Use native `<details>`, `<summary>`, `<dl>`, `<time>`, `<datalist>` and `<output>`.
-- GitHub tokens (if provided) stay **server side**; no database needed.
+- GitHub PAT stays **server side**; no database needed.
 
 ## Run
 
@@ -22,7 +22,7 @@ npm test
 npm run dev
 ```
 
-Open the local Wrangler URL. To increase GitHub API limits, create `.dev.vars` (ignored by Git) containing `GITHUB_TOKEN=...`. To deploy, set the secret with `npx wrangler secret put GITHUB_TOKEN`, then run `npm run deploy`. You can deploy without a token but will hit much lower limits.
+Open the local Wrangler URL. To enable GitHub API requests, create `.dev.vars` (ignored by Git) containing `GITHUB_TOKEN=...`. To deploy, set the secret with `npx wrangler secret put GITHUB_TOKEN`, then run `npm run deploy`. The dashboard and data API return a clear error if the PAT is missing, invalid, or expired. Create or renew a [fine-grained PAT](https://github.com/settings/personal-access-tokens) with public-repository read access, then update the local or production secret.
 
 ## URL structure (single Worker)
 
@@ -53,7 +53,7 @@ No domain is configured by default so this repository can be deployed without kn
 - Static browser HTML in `public/index.html`; Hono JSX renders only dynamic fragments in `src/views.tsx`.
 - htmx v2 is the only client-side library; browser-side application JS and CSS are not authored.
 - GitHub REST search for issues/PRs and linked counts; PR details endpoint for addition/deletion metrics.
-- Unauthenticated requests use the configured fetch cache (120 seconds default, 300 seconds for PR details). Authenticated responses are not shared-cached. Use a token with public-repository access only.
+- GitHub requests require a PAT; authenticated responses are not shared-cached. Use a token with public-repository access only. Missing or rejected credentials return HTTP 503 with an actionable message; the health endpoint remains available.
 
 ## Caveats
 
