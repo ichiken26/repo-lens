@@ -16,7 +16,7 @@ function Meter(props: { value: number; max: number; low: number; high: number; o
 }
 
 export function RateMeters(props: { status: RateStatus }) {
-  const selected = ['core', 'search', 'graphql'].map(k => ({ key: k, data: props.status.resources[k] })).filter(v => v.data)
+  const selected = ['core', 'search', 'graphql'].flatMap(key => { const data = props.status.resources[key]; return data ? [{ key, data }] : [] })
   return <section><h2>GitHub API Rate Limits</h2><dl>{selected.map(({ key, data }) => <><dt><abbr title={key === 'core' ? 'REST API' : key === 'graphql' ? 'GraphQL API' : 'Search API'}>{key}</abbr></dt><dd><Meter value={ratePercent(data.remaining, data.limit)} max={100} low={10} high={30} optimum={100} title={`${data.remaining} / ${data.limit} remaining`}/><p>Reset: <time datetime={new Date(data.reset * 1000).toISOString()}>{new Date(data.reset * 1000).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })} JST</time></p></dd></>)}</dl><small>Values reflect the API credential configured on the server. Search API limits may vary with request type.</small></section>
 }
 
@@ -47,6 +47,5 @@ export function ItemList(props: { repo: string; kind: ListKind; result: SearchRe
 
 export function ListFilter(props: { repo: string; kind: ListKind; query: string; sort: ListSort }) {
   const path = props.kind === 'issue' ? '/issues' : '/pulls'
-  const fragment = props.kind === 'issue' ? '/fragments/issues' : '/fragments/pulls'
-  return <form action={path} method="get" hx-get={fragment} hx-target="#results" hx-swap="outerHTML" hx-push-url="true"><input type="hidden" name="repo" value={props.repo}/><label>Search <input name="q" type="search" value={props.query} placeholder="Filter GitHub results"/></label> <label>Sort <select name="sort"><option value="updated" selected={props.sort === 'updated'}>Recently updated</option><option value="stale" selected={props.sort === 'stale'}>Least recently updated</option><option value="created" selected={props.sort === 'created'}>Newest</option><option value="comments" selected={props.sort === 'comments'}>Most comments</option></select></label> <button>Search</button></form>
+  return <form action={path} method="get" hx-get={path} hx-select="#results" hx-target="#results" hx-swap="outerHTML" hx-push-url="true"><input type="hidden" name="repo" value={props.repo}/><label>Search <input name="q" type="search" value={props.query} placeholder="Filter GitHub results"/></label> <label>Sort <select name="sort"><option value="updated" selected={props.sort === 'updated'}>Recently updated</option><option value="stale" selected={props.sort === 'stale'}>Least recently updated</option><option value="created" selected={props.sort === 'created'}>Newest</option><option value="comments" selected={props.sort === 'comments'}>Most comments</option></select></label> <button>Search</button></form>
 }
