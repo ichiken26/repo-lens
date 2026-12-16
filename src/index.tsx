@@ -1,6 +1,6 @@
 import { Hono, type Context } from 'hono'
 import { DEFAULT_REPO, parseRepo, parsePage, parseSort, type ListKind } from './logic'
-import { getPr, getRates, countItems, searchItems, GithubError, type Env, type GhItem } from './github'
+import { getPr, getRates, countItems, searchItems, GithubError, GithubTokenError, PAT_SETTINGS_URL, type Env, type GhItem } from './github'
 import { RateMeters, Summary, ItemList } from './views'
 
 const app = new Hono<{ Bindings: Env }>()
@@ -20,21 +20,30 @@ async function listData(env: Env, repo: string, kind: ListKind, q: string, sort:
   if (kind === 'pr') {
     await Promise.all(result.items.map(async (item) => {
       try { details[item.number] = await getPr(env, repo, item.number) }
-      catch { details[item.number] = null }
+      catch (err) {
+        if (err instanceof GithubTokenError) throw err
+        details[item.number] = null
+      }
     }))
   }
   return { result, details }
 }
 
 app.onError((err, c) => {
-  const status = err instanceof GithubError
+  const status = err instanceof GithubTokenError ? 503 : err instanceof GithubError
     ? (err.status === 404 ? 404 : err.status === 403 || err.status === 429 ? 503 : 502)
     : (err.message.startsWith('Repository must') || err.message.startsWith('Search must')) ? 400 : 500
-  const safeMessage = err instanceof GithubError
+  const safeMessage = err instanceof GithubTokenError ? err.message : err instanceof GithubError
     ? (status === 404 ? 'Repository not found or not public.' : 'GitHub API unavailable or rate-limited. Try again later.')
     : status === 400 ? err.message : 'Unexpected server error.'
   const isApi = c.req.path.startsWith('/api/')
   if (isApi) return c.json({ error: safeMessage }, status)
+  if (err instanceof GithubTokenError) {
+    return c.html(<div role="alert">
+      <p>PATトークンが無効です</p>
+      <p><a href={PAT_SETTINGS_URL}>こちら</a>から発行してください</p>
+    </div>, 503)
+  }
   return c.html(<p role="alert">{safeMessage}</p>, status)
 })
 
