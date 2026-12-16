@@ -38,6 +38,23 @@ describe('fragment routes and JSON API', () => {
     expect(html).toContain('30 lines')
     expect(html).toContain('hx-target="#pr-results"')
   })
+  it('shows the linked issue percentage as a native meter', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      const query = new URL(input).searchParams.get('q') || ''
+      return Response.json({ total_count: query.includes('linked:pr') ? 5 : query.includes('is:pr') ? 74 : 282, items: [] })
+    }))
+    const res = await app.request('/fragments/stats', undefined, env)
+    expect(res.status).toBe(200)
+    const html = await res.text()
+    expect(html).toContain('<meter aria-label="Share of open issues with a GitHub-linked PR" min="0" max="100" value="')
+    expect(html).toContain('<output>5</output> / 282 (<output>1.8%</output>)')
+  })
+  it('shows N/A instead of a misleading meter when no issues are open', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ total_count: 0, items: [] })))
+    const html = await (await app.request('/fragments/stats', undefined, env)).text()
+    expect(html).not.toContain('<meter')
+    expect(html).toContain('<output>0</output> / 0 (N/A)')
+  })
   it('returns overview and rate fragments', async () => {
     mockGithub()
     expect(await (await app.request('/fragments/stats', undefined, env)).text()).toContain('Open issues')
