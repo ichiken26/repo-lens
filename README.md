@@ -22,7 +22,7 @@ npm test
 npm run dev
 ```
 
-Open the local Wrangler URL. To enable GitHub API requests, create `.dev.vars` (ignored by Git) containing `GITHUB_TOKEN=...`. To deploy, set the secret with `npx wrangler secret put GITHUB_TOKEN`, then run `npm run deploy`. The dashboard and data API return a clear error if the PAT is missing, invalid, or expired. Create or renew a [fine-grained PAT](https://github.com/settings/personal-access-tokens) with public-repository read access, then update the local or production secret.
+Open the local Wrangler URL. To enable GitHub API requests, create `.dev.vars` (ignored by Git) containing `GITHUB_TOKEN=...`. To deploy, run `npm run deploy`, then set the runtime secret with `npx wrangler secret put GITHUB_TOKEN --name <your-repo-name>` (replace `<your-repo-name>` with the Worker name in `wrangler.jsonc`, `repo-lens` by default). The dashboard and data API return a clear error if the PAT is missing, invalid, or expired. Create or renew a [fine-grained PAT](https://github.com/settings/personal-access-tokens) with public-repository read access, then update the local or production secret.
 
 ## Continuous deployment
 
@@ -40,10 +40,10 @@ Create the token in the [Cloudflare API Tokens dashboard](https://dash.cloudflar
 The application's `GITHUB_TOKEN` is a separate Worker secret, not a GitHub Actions deployment credential. Configure or rotate it independently:
 
 ```bash
-npx wrangler secret put GITHUB_TOKEN
+npx wrangler secret put GITHUB_TOKEN --name <your-repo-name>
 ```
 
-If the Worker does not exist yet, run the first deployment before setting its runtime secret. If Cloudflare Workers Builds is already connected to this repository, disable its automatic production deployment to avoid duplicate deployments.
+Replace `<your-repo-name>` with the deployed Worker name (for this project, `repo-lens`). If the Worker does not exist yet, run the first deployment before setting its runtime secret. If Cloudflare Workers Builds is already connected to this repository, disable its automatic production deployment to avoid duplicate deployments.
 
 ## URL structure (single Worker)
 
