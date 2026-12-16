@@ -13,7 +13,7 @@ export function RateMeters(props: { status: RateStatus }) {
 
 export function Summary(props: { repo: string; issues: number; prs: number; linked: number }) {
   const percentage = coveragePercent(props.linked, props.issues)
-  return <div><p><a href={`https://github.com/${props.repo}`}>{props.repo}</a></p><dl><dt>Open issues</dt><dd><output>{props.issues}</output></dd><dt>Open pull requests</dt><dd><output>{props.prs}</output></dd><dt>Issues with a GitHub-linked PR</dt><dd><output>{props.linked}</output> / {props.issues} (<output>{percentage.toFixed(1)}%</output>)</dd></dl><p><small>GitHub's linked:pr qualifier does not detect every textual reference.</small></p></div>
+  return <div><p><a href={`https://github.com/${props.repo}`}>{props.repo}</a></p><dl><dt>Open issues</dt><dd><output>{props.issues}</output></dd><dt>Open pull requests</dt><dd><output>{props.prs}</output></dd><dt>Issues with a GitHub-linked PR</dt><dd>{props.issues > 0 && <><meter aria-label="Share of open issues with a GitHub-linked PR" min="0" max="100" value={percentage}>{percentage.toFixed(1)}%</meter>{' '}</>}<output>{props.linked}</output> / {props.issues} ({props.issues > 0 ? <output>{percentage.toFixed(1)}%</output> : 'N/A'})</dd></dl><p><small>GitHub's linked:pr qualifier does not detect every textual reference.</small></p></div>
 }
 
 export function ItemList(props: { repo: string; kind: ListKind; result: SearchResults; page: number; query: string; sort: ListSort; prDetails?: Record<number, GhItem | null> }) {
