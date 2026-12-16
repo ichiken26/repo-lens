@@ -6,7 +6,7 @@ An OSS contribution dashboard powered by **Hono**, **htmx**, and **native HTML**
 
 - Analyze any public GitHub repository (defaults to `bigskysoftware/htmx`).
 - Show open Issue / PR counts and the proportion of open issues with GitHub-recognized linked PRs.
-- Search and paginate issues and PRs using htmx, rendered as HTML by Hono.
+- Search and paginate issues and PRs using htmx, rendered as HTML fragments by Hono.
 - Show Issue inactivity since `updated_at` using native `<meter>`.
 - Show PR change size (`additions + deletions`) using native `<meter>`.
 - Show GitHub REST, Search and GraphQL rate limit remaining using native `<meter>`.
@@ -26,14 +26,14 @@ Open the local Wrangler URL. To increase GitHub API limits, create `.dev.vars` (
 
 ## URL structure (single Worker)
 
-All routes are handled by the same Hono Cloudflare Worker. No Pages project or extra API Worker is required.
+The single Worker deployment uses Workers Static Assets to serve `public/index.html` at `/` without invoking Hono. The HTML contains all htmx request declarations for the overview, search and rate-limit controls. Hono handles only data requests and HTML fragments. No Pages project or extra API Worker is required.
 
 | URL | Content |
 | --- | --- |
-| `/` | Server-rendered HTML overview |
-| `/issues` | Server-rendered HTML Issue explorer |
-| `/pulls` | Server-rendered HTML PR explorer |
-| `/fragments/issues` and `/fragments/pulls` | Server-rendered HTML fragments for htmx |
+| `/` | Static `public/index.html` (all sections) |
+| `/issues`, `/pulls` | Redirect to the corresponding dashboard section |
+| `/fragments/stats`, `/fragments/rate-limit` | HTML fragments for overview and rate limits |
+| `/fragments/issues`, `/fragments/pulls` | HTML fragments for search and pagination |
 | `/api/v1/health` | JSON health check |
 | `/api/v1/stats` | JSON repository statistics |
 | `/api/v1/issues` | JSON Issue search |
@@ -50,12 +50,14 @@ No domain is configured by default so this repository can be deployed without kn
 
 ## Architecture
 
-- Cloudflare Workers + Hono JSX for server-side HTML rendering.
+- Static browser HTML in `public/index.html`; Hono JSX renders only dynamic fragments in `src/views.tsx`.
 - htmx v2 is the only client-side library; browser-side application JS and CSS are not authored.
 - GitHub REST search for issues/PRs and linked counts; PR details endpoint for addition/deletion metrics.
-- Fetch cache (120 seconds default) to reduce GitHub calls; PR details cached for 300 seconds.
+- Unauthenticated requests use the configured fetch cache (120 seconds default, 300 seconds for PR details). Authenticated responses are not shared-cached. Use a token with public-repository access only.
 
 ## Caveats
+
+- The static HTML defaults to `bigskysoftware/htmx`; the API default can be configured separately. Search/filter state is not persisted in the dashboard URL. htmx is required to load dynamic content.
 
 - GitHub search only exposes the first 1,000 matches. This app caps pagination at 50 pages of 20 items.
 - The `linked:pr` search detects GitHub-recognized PR links, not all textual issue references. A PR mentioning `#123` does not necessarily count.
