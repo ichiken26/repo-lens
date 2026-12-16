@@ -37,7 +37,7 @@ describe('fragment routes and JSON API', () => {
     expect(html).toContain('<strong>Assignees</strong><br/>None')
     expect(html).not.toContain('<dd>')
     expect(html).toContain('<mark>Days since last update</mark>')
-    expect(html).toContain('<summary><ins>Description (plain text)</ins></summary>')
+    expect(html).toContain('<summary><ins>Main Text of Issue #123</ins></summary>')
     expect(html).toContain('<pre><code>Text</code></pre>')
   })
   it('returns PR size metrics and pagination as fragments', async () => {
@@ -45,6 +45,8 @@ describe('fragment routes and JSON API', () => {
     const res = await app.request('/fragments/pulls', undefined, env)
     const html = await res.text()
     expect(html).toContain('30 lines')
+    expect(html).toContain('<summary><ins>Main Text of PR #123</ins></summary>')
+    expect(html).toContain('<pre><code>Text</code></pre>')
     expect(html).toContain('hx-target="#pr-results"')
   })
   it('shows the linked issue percentage as a native meter', async () => {
