@@ -13,7 +13,10 @@ export function RateMeters(props: { status: RateStatus }) {
 
 export function Summary(props: { repo: string; issues: number; prs: number; linked: number }) {
   const percentage = coveragePercent(props.linked, props.issues)
-  return <div><p><a href={`https://github.com/${props.repo}`}>{props.repo}</a></p><dl><dt>Open issues</dt><dd><output>{props.issues}</output></dd><dt>Open pull requests</dt><dd><output>{props.prs}</output></dd><dt>Issues with a GitHub-linked PR</dt><dd>{props.issues > 0 && <><meter aria-label="Share of open issues with a GitHub-linked PR" min="0" max="100" value={percentage}>{percentage.toFixed(1)}%</meter>{' '}</>}<output>{props.linked}</output> / {props.issues} ({props.issues > 0 ? <output>{percentage.toFixed(1)}%</output> : 'N/A'})</dd></dl><p><small>GitHub's linked:pr qualifier does not detect every textual reference.</small></p></div>
+  return <div><p><a href={`https://github.com/${props.repo}`}>{props.repo}</a></p><p>
+    <strong>Open issues</strong><br/><output>{props.issues}</output><br/>
+    <strong>Open pull requests</strong><br/><output>{props.prs}</output><br/>
+    <strong>Issues with a GitHub-linked PR</strong><br/>{props.issues > 0 && <><meter aria-label="Share of open issues with a GitHub-linked PR" min="0" max="100" value={percentage}>{percentage.toFixed(1)}%</meter>{' '}</>}<output>{props.linked}</output> / {props.issues} ({props.issues > 0 ? <output>{percentage.toFixed(1)}%</output> : 'N/A'})</p><p><small>GitHub's linked:pr qualifier does not detect every textual reference.</small></p></div>
 }
 
 export function ItemList(props: { repo: string; kind: ListKind; result: SearchResults; page: number; query: string; sort: ListSort; prDetails?: Record<number, GhItem | null> }) {
@@ -26,11 +29,11 @@ export function ItemList(props: { repo: string; kind: ListKind; result: SearchRe
     {result.items.length === 0 && <p>No matching results.</p>}
     {result.items.map(item => <article><details name={kind}><summary><strong>#{item.number}</strong> {item.title}</summary>
       <p>
-        <strong>Author:</strong> {item.user?.login || 'unknown'}<br/>
-        <strong>Created:</strong> <time datetime={item.created_at}>{item.created_at.slice(0,10)}</time><br/>
-        <strong>Last updated:</strong> <time datetime={item.updated_at}>{item.updated_at.slice(0,10)}</time><br/>
-        <strong>Comments:</strong> {item.comments}<br/>
-        <strong>Assignees:</strong> {item.assignees?.map(a => a.login).join(', ') || 'None'}
+        <strong>Author</strong><br/>{item.user?.login || 'unknown'}<br/>
+        <strong>Created</strong><br/><time datetime={item.created_at}>{item.created_at.slice(0,10)}</time><br/>
+        <strong>Last updated</strong><br/><time datetime={item.updated_at}>{item.updated_at.slice(0,10)}</time><br/>
+        <strong>Comments</strong><br/>{item.comments}<br/>
+        <strong>Assignees</strong><br/>{item.assignees?.map(a => a.login).join(', ') || 'None'}
       </p>
       {kind === 'issue' ? <p><mark>Days since last update</mark>: <Meter value={daysSince(item.updated_at)} max={90} low={14} high={30} optimum={0} title={`${daysSince(item.updated_at)} days`}/></p> : <p>Change size: {props.prDetails?.[item.number] ? <Meter value={(props.prDetails[item.number]?.additions || 0) + (props.prDetails[item.number]?.deletions || 0)} max={1000} low={100} high={400} optimum={0} title={`${(props.prDetails[item.number]?.additions || 0) + (props.prDetails[item.number]?.deletions || 0)} lines`}/> : <output>unknown (API unavailable)</output>}</p>}
       {item.labels?.length > 0 && <p>Labels: {item.labels.map(l => l.name).join(', ')}</p>}
