@@ -16,13 +16,34 @@ An OSS contribution dashboard powered by **Hono**, **htmx**, and **native HTML**
 ## Run
 
 ```bash
-npm install
+npm ci
 npm run build
 npm test
 npm run dev
 ```
 
 Open the local Wrangler URL. To enable GitHub API requests, create `.dev.vars` (ignored by Git) containing `GITHUB_TOKEN=...`. To deploy, set the secret with `npx wrangler secret put GITHUB_TOKEN`, then run `npm run deploy`. The dashboard and data API return a clear error if the PAT is missing, invalid, or expired. Create or renew a [fine-grained PAT](https://github.com/settings/personal-access-tokens) with public-repository read access, then update the local or production secret.
+
+## Continuous deployment
+
+GitHub Actions deploys the Worker on pushes to `main` (including merged PRs), or manually via the Actions tab on `main`. It installs locked dependencies, checks TypeScript, runs tests, then executes `npm run deploy`. Deployments are serialized.
+
+Set the following repository secrets in Settings → Secrets and variables → Actions:
+
+| Secret | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare API token scoped to the target account with Workers deployment permissions (use the Edit Cloudflare Workers template) |
+| `CLOUDFLARE_ACCOUNT_ID` | ID of the Cloudflare account where `repo-lens` is deployed |
+
+Create the token in the [Cloudflare API Tokens dashboard](https://dash.cloudflare.com/profile/api-tokens). See the [Cloudflare GitHub Actions deployment guide](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/). If deploying custom domain or route changes, the token also needs the relevant zone's Workers Routes Write permission.
+
+The application's `GITHUB_TOKEN` is a separate Worker secret, not a GitHub Actions deployment credential. Configure or rotate it independently:
+
+```bash
+npx wrangler secret put GITHUB_TOKEN
+```
+
+If the Worker does not exist yet, run the first deployment before setting its runtime secret. If Cloudflare Workers Builds is already connected to this repository, disable its automatic production deployment to avoid duplicate deployments.
 
 ## URL structure (single Worker)
 
