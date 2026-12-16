@@ -32,7 +32,8 @@ export async function github<T>(env: Env, path: string, cacheSeconds = 120): Pro
   if (env.GITHUB_TOKEN) headers.set('Authorization', `Bearer ${env.GITHUB_TOKEN}`)
   const response = await fetch(`https://api.github.com${path}`, {
     headers,
-    cf: { cacheTtl: cacheSeconds, cacheEverything: true },
+    // Never put authenticated responses into the shared edge cache.
+    cf: { cacheTtl: env.GITHUB_TOKEN ? 0 : cacheSeconds, cacheEverything: !env.GITHUB_TOKEN && cacheSeconds > 0 },
   } as RequestInit)
   if (!response.ok) {
     let message = `GitHub request failed (${response.status})`
@@ -47,11 +48,14 @@ export async function github<T>(env: Env, path: string, cacheSeconds = 120): Pro
 
 export function searchItems(env: Env, repo: string, kind: ListKind, query: string, sort: ListSort, page: number): Promise<SearchResults> {
   const params = new URLSearchParams({ q: safeSearchQuery(repo, kind, query, sort), per_page: String(PER_PAGE), page: String(page) })
-  return github<SearchResults>(env, `/search/issues?${params}`)
+  return github<SearchResults>(env, `/search/issues?${params}`).then(result => ({
+    ...result,
+    items: result.items.filter(item => item.html_url.toLowerCase().startsWith(`https://github.com/${repo.toLowerCase()}/`)),
+  }))
 }
 
 export async function countItems(env: Env, repo: string, extra: string): Promise<number> {
-  const params = new URLSearchParams({ q: `repo:${repo} ${extra}`, per_page: '1' })
+  const params = new URLSearchParams({ q: `repo:${repo} is:public ${extra}`, per_page: '1' })
   return (await github<SearchResults>(env, `/search/issues?${params}`)).total_count
 }
 
