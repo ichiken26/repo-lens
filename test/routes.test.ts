@@ -45,8 +45,8 @@ describe('fragment routes and JSON API', () => {
     mockGithub()
     const res = await app.request('/api/v1/pulls')
     expect(res.headers.get('content-type')).toContain('application/json')
-    expect((await res.json()).items[0].additions).toBe(25)
-    expect((await (await app.request('/api/v1/health')).json()).status).toBe('ok')
+    expect((await res.json() as { items: { additions: number }[] }).items[0].additions).toBe(25)
+    expect((await (await app.request('/api/v1/health')).json() as { status: string }).status).toBe('ok')
   })
   it('returns fragment errors and JSON API errors', async () => {
     const res = await app.request('/fragments/issues?repo=invalid')
